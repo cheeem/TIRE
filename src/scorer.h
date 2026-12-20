@@ -27,7 +27,7 @@ struct tire_score_slot {
   uint16_t lease_ttl_ms;
   float scores[NODES_CAP] __attribute__((aligned(64)));          // 0 == ineligible
   uint16_t eligible_ids[NODES_CAP] __attribute__((aligned(64))); // compact list of score > 0
-  float cusum[NODES_CAP] __attribute__((aligned(64)));             // prefix sums of scores in list order
+  float cum[NODES_CAP] __attribute__((aligned(64)));             // prefix sums of scores in list order
 } __attribute__((aligned(64)));
 
 struct tire_score_publisher {
@@ -40,9 +40,9 @@ static inline void tire_set_topology_epoch_internal(struct tire_score_publisher 
   __atomic_store_n(&p->topology_epoch, epoch, __ATOMIC_RELAXED);
 }
 
-// Single writer (the scorer). `cusum` may be NULL when no strategy needs it.
+// Single writer (the scorer). `cum` may be NULL when no strategy needs it.
 static inline __attribute__((always_inline)) void
-tire_score_publish(struct tire_score_publisher *p, const float *scores, const uint16_t *ids, const float *cusum,
+tire_score_publish(struct tire_score_publisher *p, const float *scores, const uint16_t *ids, const float *cum,
                    uint32_t n_eligible, uint32_t n_active, uint32_t flags, uint16_t lease_ms, float sticky_margin,
                    uint64_t now_ns) {
   uint64_t cnt = __atomic_load_n(&p->publish_count, __ATOMIC_RELAXED);
@@ -52,8 +52,8 @@ tire_score_publish(struct tire_score_publisher *p, const float *scores, const ui
   __atomic_thread_fence(__ATOMIC_RELEASE);
   memcpy(s->scores, scores, sizeof(float) * NODES_CAP);
   memcpy(s->eligible_ids, ids, sizeof(uint16_t) * n_eligible);
-  if (cusum != NULL) {
-    memcpy(s->cusum, cusum, sizeof(float) * n_eligible);
+  if (cum != NULL) {
+    memcpy(s->cum, cum, sizeof(float) * n_eligible);
   }
   s->eligible_count = n_eligible;
   s->active_count = n_active;
@@ -102,7 +102,7 @@ struct tire_scorer {
   float inv_std[METRICS_CAP] __attribute__((aligned(64)));
   float scores[NODES_CAP] __attribute__((aligned(64)));
   uint16_t eligible_ids[NODES_CAP] __attribute__((aligned(64)));
-  float cusum[NODES_CAP] __attribute__((aligned(64)));
+  float cum[NODES_CAP] __attribute__((aligned(64)));
 
   uint64_t active[NODE_MASK_WORDS];      // scorer-private effective membership (liveness applied)
   uint64_t force_tiles[TILE_MASK_WORDS]; // tiles to re-score regardless of dirty (joins, leaves, retries)

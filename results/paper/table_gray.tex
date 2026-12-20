@@ -1,0 +1,36 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Gray failure scenario: mean over 5 seeds $\pm$ 95\% CI. Moves = requests sent to a different node than the session's previous request.}
+\begin{tabular}{lrrrr}
+\toprule
+Policy & Mean (ms) & p99 (ms) & Failed (\%) & Moves (\%) \\
+\midrule
+Oracle (perfect global queue info) & 2.4 $\pm$0.1 & 17 $\pm$1 & 0.00 & 99 \\
+\midrule
+Linkerd-style peak-EWMA (per proxy) & 16.1 $\pm$2.6 & 200 $\pm$46 & 0.00 & 99 \\
+\midrule
+TIRE: power of two choices & 31.7 $\pm$3.7 & 322 $\pm$61 & 0.00 & 99 \\
+\midrule
+Envoy-style least-request (per proxy) & 36.9 $\pm$7.1 & 402 $\pm$43 & 0.00 & 99 \\
+\midrule
+TIRE: sticky power of two choices & 41.4 $\pm$3.8 & 366 $\pm$28 & 0.00 & 32 \\
+TIRE: weighted random & 106.7 $\pm$14.0 & 2413 $\pm$703 & 0.00 & 99 \\
+TIRE: weighted round robin & 114.0 $\pm$19.7 & 2622 $\pm$492 & 0.00 & 100 \\
+\midrule
+Static weighted round robin & 174.1 $\pm$15.4 & 4687 $\pm$173 & 0.44 & 100 \\
+\midrule
+TIRE: weighted rendezvous & 198.0 $\pm$38.2 & 4041 $\pm$1108 & 0.01 & 14 \\
+\midrule
+Static-weight rendezvous hash & 255.7 $\pm$57.7 & 5261 $\pm$908 & 0.31 & 1 \\
+\midrule
+TIRE: random on eligible & 277.8 $\pm$27.1 & 5629 $\pm$829 & 0.00 & 99 \\
+TIRE: round robin on eligible & 285.5 $\pm$34.5 & 5661 $\pm$838 & 0.00 & 99 \\
+TIRE: always best score & 410.0 $\pm$98.5 & 6044 $\pm$3566 & 59.29 & 34 \\
+\midrule
+Random & 475.7 $\pm$60.3 & 7996 $\pm$1802 & 0.00 & 99 \\
+Round robin & 477.9 $\pm$65.1 & 8165 $\pm$1752 & 0.00 & 100 \\
+\bottomrule
+\end{tabular}
+\label{tab:gray}
+\end{table}

@@ -15,17 +15,17 @@ static int ELIGIBLE;
 
 static void publish_all(void) {
   uint16_t ids[NODES_CAP];
-  float cusum[NODES_CAP];
+  float cum[NODES_CAP];
   uint32_t n = 0;
   float acc = 0.0f;
   for (uint32_t i = 0; i < NODES_CAP; i++) {
     if (scores[i] > 0.0f) {
       ids[n] = (uint16_t)i;
       acc += scores[i];
-      cusum[n++] = acc;
+      cum[n++] = acc;
     }
   }
-  tire_score_publish(pub, scores, ids, cusum, n, n, 0, 250, 5.0f, tire_now_ns());
+  tire_score_publish(pub, scores, ids, cum, n, n, 0, 250, 5.0f, tire_now_ns());
 }
 
 static void setup_scores(int eligible) {

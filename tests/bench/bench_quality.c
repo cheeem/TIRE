@@ -68,6 +68,7 @@ struct result {
   double mean, p50, p99, p999, post_p99, fail_pct, cv, max_util, switch_pct, recover_ms;
 };
 
+static double g_retry_s; // >0: per-try timeout; a failed attempt is retried once on the ticket backup
 static struct ev *heap;
 static size_t heap_n;
 
@@ -146,7 +147,8 @@ static double hrw_static(struct sim_cluster *c, uint64_t key, int skip_rank, dou
 }
 
 static int base_pick(const struct policy *p, struct sim_cluster *c, struct sim_tire *vm, struct client_state *cs,
-                     uint64_t key, int last, double now, int attempt) {
+                     uint64_t key, int last, double now, int attempt, int *backup) {
+  *backup = -1;
   int n = c->n;
   switch (p->kind) {
   case K_JSQ: {
@@ -304,24 +306,50 @@ static void run(const struct policy *p, const struct scenario *sc, int N, int K,
     uint16_t *lp = &last[client * SESS + sess];
     struct client_state *s = &cs[client];
     int node;
+    int backup = -1;
     bool warm = t < warmup;
     if (warm) {
       struct policy jsq = {"jsq", K_JSQ, TIRE_LB_SP2C};
-      node = base_pick(&jsq, c, &vm, s, key, -1, t, 0);
+      node = base_pick(&jsq, c, &vm, s, key, -1, t, 0, &backup);
     } else {
-      node = base_pick(p, c, &vm, s, key, *lp == TIRE_NO_NODE ? -1 : (int)*lp, t, 0);
+      node = base_pick(p, c, &vm, s, key, *lp == TIRE_NO_NODE ? -1 : (int)*lp, t, 0, &backup);
       if (p->kind != K_VM && p->kind != K_JSQ) {
         for (int attempt = 1; attempt < 4 && t < s->eject_until[node]; attempt++) {
-          node = base_pick(p, c, &vm, s, key, -1, t, attempt);
+          node = base_pick(p, c, &vm, s, key, -1, t, attempt, &backup);
         }
       }
     }
     bool failed;
     double l = sim_dispatch(c, node, t, &failed);
     s->inflight[node]++;
-    struct ev e = {.t = t + l, .client = client, .node = node, .lat = l, .failed = failed};
-    if (heap_n < MAXEV - 1) {
-      heap_push(e);
+    if (failed && g_retry_s > 0.0 && !warm) {
+      // The first attempt is abandoned after min(response time, per-try timeout); the retry goes to the ticket's
+      // backup (TIRE) or to a fresh pick (baselines), like Envoy's retry_on with per-try timeouts.
+      double wait = l < g_retry_s ? l : g_retry_s;
+      struct ev e1 = {.t = t + wait, .client = client, .node = node, .lat = wait, .failed = true};
+      if (heap_n < MAXEV - 1) {
+        heap_push(e1);
+      }
+      int retry = backup;
+      if (retry < 0 || retry == node) {
+        int ignored = -1;
+        retry = base_pick(p, c, &vm, s, key, -1, t + wait, 1, &ignored);
+      }
+      bool failed2;
+      double l2 = sim_dispatch(c, retry, t + wait, &failed2);
+      s->inflight[retry]++;
+      node = retry;
+      failed = failed2;
+      l = wait + l2;
+      struct ev e2 = {.t = t + l, .client = client, .node = node, .lat = l2, .failed = failed};
+      if (heap_n < MAXEV - 1) {
+        heap_push(e2);
+      }
+    } else {
+      struct ev e = {.t = t + l, .client = client, .node = node, .lat = l, .failed = failed};
+      if (heap_n < MAXEV - 1) {
+        heap_push(e);
+      }
     }
     ctr++;
     if (!warm) {
@@ -402,6 +430,19 @@ static void run(const struct policy *p, const struct scenario *sc, int N, int K,
   free(c);
 }
 
+static bool policy_selected(const char *list, const char *name) {
+  size_t n = strlen(name);
+  for (const char *p = list; *p;) {
+    const char *end = strchr(p, ',');
+    size_t len = end ? (size_t)(end - p) : strlen(p);
+    if (len == n && strncmp(p, name, n) == 0) {
+      return true;
+    }
+    p += len + (end ? 1 : 0);
+  }
+  return false;
+}
+
 struct bench_case {
   const char *scenario;
   const char *sweep;
@@ -428,6 +469,7 @@ int main(int argc, char **argv) {
   int K = 16;
   int N = 128;
   int seeds = 1;
+  const char *only_policies = NULL;
   for (int i = 1; i < argc; i++) {
     bool has_value = i + 1 < argc;
     if (!strcmp(argv[i], "--quick")) {
@@ -444,6 +486,24 @@ int main(int argc, char **argv) {
       N = atoi(argv[++i]);
     } else if (!strcmp(argv[i], "--seeds") && has_value) {
       seeds = atoi(argv[++i]);
+    } else if (!strcmp(argv[i], "--retry-ms") && has_value) {
+      g_retry_s = atof(argv[++i]) / 1000.0;
+    } else if (!strcmp(argv[i], "--policies") && has_value) {
+      only_policies = argv[++i];
+    } else if (!strcmp(argv[i], "--weights") && has_value) {
+      char *tok = strtok(argv[++i], ",");
+      for (int m = 0; m < SIM_METRICS && tok; m++, tok = strtok(NULL, ",")) {
+        g_weights[m] = (float)atof(tok);
+      }
+      g_have_weights = true;
+    } else if (!strcmp(argv[i], "--set") && has_value && g_noverrides < 16) {
+      char *eq = strchr(argv[++i], '=');
+      if (eq != NULL) {
+        *eq = 0;
+        snprintf(g_overrides[g_noverrides].key, sizeof(g_overrides[0].key), "%s", argv[i]);
+        g_overrides[g_noverrides].value = atof(eq + 1);
+        g_noverrides++;
+      }
     } else {
       fprintf(stderr,
               "usage: %s [--quick] [--seeds S] [--csv file] [--scenario name] [--sweep none|report|clients|rho|all]\n"
@@ -536,6 +596,9 @@ int main(int argc, char **argv) {
     printf("%-18s %8s %8s %9s %9s %10s %7s %6s %6s %8s %9s\n", "policy", "mean", "p50", "p99", "p99.9", "post-p99",
            "fail%", "cv", "maxU", "switch%", "recov_ms");
     for (size_t p = 0; p < total; p++) {
+      if (only_policies != NULL && !policy_selected(only_policies, all[p].name)) {
+        continue;
+      }
       struct result acc;
       memset(&acc, 0, sizeof(acc));
       int recov_n = 0;

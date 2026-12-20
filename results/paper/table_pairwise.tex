@@ -1,0 +1,25 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Paired comparison of TIRE against each baseline over 16 conditions. W/T/L = TIRE significantly faster / no significant difference / significantly slower (95\% CI of the per-seed latency ratio excludes 1).}
+\begin{tabular}{llcc}
+\toprule
+TIRE policy & Baseline & Mean latency (W/T/L) & p99 latency (W/T/L) \\
+\midrule
+TIRE P2C & Peak-EWMA & 0/0/16 & 0/0/16 \\
+TIRE P2C & Least-request & 3/6/7 & 2/1/13 \\
+TIRE P2C & Static WRR & 2/1/13 & 2/1/13 \\
+TIRE P2C & Static hash & 15/1/0 & 14/2/0 \\
+TIRE P2C & Round robin & 16/0/0 & 15/1/0 \\
+TIRE P2C & Random & 16/0/0 & 15/1/0 \\
+\midrule
+TIRE sticky P2C & Peak-EWMA & 0/0/16 & 0/0/16 \\
+TIRE sticky P2C & Least-request & 2/2/12 & 2/2/12 \\
+TIRE sticky P2C & Static WRR & 1/1/14 & 2/1/13 \\
+TIRE sticky P2C & Static hash & 13/1/2 & 13/2/1 \\
+TIRE sticky P2C & Round robin & 16/0/0 & 15/1/0 \\
+TIRE sticky P2C & Random & 16/0/0 & 15/1/0 \\
+\bottomrule
+\end{tabular}
+\label{tab:pairwise}
+\end{table}

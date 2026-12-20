@@ -20,18 +20,18 @@ static int failures;
 
 static void publish_scores(void) {
   uint16_t ids[NODES_CAP];
-  float cusum[NODES_CAP];
+  float cum[NODES_CAP];
   uint32_t n = 0;
   float acc = 0.0f;
   for (uint32_t i = 0; i < NODES_CAP; i++) {
     if (scores[i] > 0.0f) {
       ids[n] = (uint16_t)i;
       acc += scores[i];
-      cusum[n] = acc;
+      cum[n] = acc;
       n++;
     }
   }
-  tire_score_publish(pub, scores, ids, cusum, n, n, 0, 250, 5.0f, 1);
+  tire_score_publish(pub, scores, ids, cum, n, n, 0, 250, 5.0f, 1);
 }
 
 static double total_weight(void) {

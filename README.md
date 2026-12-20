@@ -2,7 +2,11 @@
 
 TIRE turns fleet telemetry into per-request routing decisions. Node telemetry is ingested in the kernel (XDP) or by your own
 code, scored with SIMD kernels on a dedicated thread, published lock-free, and handed to frontend threads as 16-byte routing
-tickets by the load balancing API.
+tickets by the load balancing (LB) API.
+
+**Vocabulary.** The *Router* is the whole deployed device: TIRE plus your frontend egress loop (TCP/QUIC/UDP/gRPC...).
+*TIRE* is this library. The *LB API* (`tire_lb_*`) is what each frontend thread calls. C identifiers never contain
+"router"; they use `tire_` (library), `tire_lb_` (load balancing API) and `tire_scorer` (internal scoring thread).
 
 ## Using the library
 
@@ -35,7 +39,7 @@ status codes, `struct_size` in every input struct, only `TIRE_API` symbols expor
     src/xdp.c            XDP program                        src/xdp_loader.c | xdp_stub.c   (WITH_XDP=1|0)
     tests/correctness/   score kernels, end to end, double-precision oracle, LB strategies, API contract
     tests/bench/ tests/sim/   benchmarks and the cluster simulator          tools/   report.py, lint, telemetry_sender
-    docs/SCORING.md      the math
+    docs/SCORING.md      the scoring math               docs/BACKEND.md   ingest, scorer thread, publication, timing, failure behaviour
 
 ## Build, test, install
 
@@ -59,6 +63,10 @@ Every benchmark writes a **tidy CSV** (one row per measurement, header row, no m
 **One command:** `make report SEEDS=5 QUICK=0` runs the benchmarks (quality with 5 seeds and all sweeps) and then
 `tools/report.py`, which writes `results/report.md`, `results/figures/*.png` and `results/summary_quality.csv`
 (mean and 95% CI per scenario/policy/metric, ready to chart in a spreadsheet). `make report-only` re-renders from existing CSVs.
+
+**For the paper:** `make paper` (or `python3 tools/paper_report.py results`) turns the same CSVs into readable figures (PNG and
+vector PDF), `table_*.tex` (booktabs), `findings.md` (win/tie/loss counts and crossover points computed from the data) and
+`captions.md` (suggested captions and how to read each figure) in `results/paper/`.
 Needs `python3` and `matplotlib`.
 
 **Spreadsheet route:** open any CSV directly. For `quality*.csv`, build a pivot table with rows = `policy`, columns = none,

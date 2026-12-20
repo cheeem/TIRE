@@ -1,0 +1,20 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Cost of one routing decision (ns, single core). ``Eligible'' is the number of live nodes to choose from.}
+\begin{tabular}{lrrrr}
+\toprule
+Strategy & 64 elig., 1/call & 64 elig., 64/call & 512 elig., 1/call & 512 elig., 64/call \\
+\midrule
+sp2c & 35 & 21 & 34 & 21 \\
+p2c & 29 & 17 & 29 & 17 \\
+greedy & 164 & 153 & 1242 & 1246 \\
+random & 20 & 9 & 20 & 9 \\
+rr & 23 & 8 & 23 & 8 \\
+wrr & 228 & 225 & 1446 & 1436 \\
+wrand & 101 & 91 & 144 & 135 \\
+wrdv & 1286 & 1341 & 1309 & 1299 \\
+\bottomrule
+\end{tabular}
+\label{tab:lbcost}
+\end{table}

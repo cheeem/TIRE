@@ -342,13 +342,13 @@ void tire_scorer_publish(struct tire_scorer *e, struct tire_score_publisher *pub
   float acc = 0.0f;
   for (uint32_t i = 0; i < n; i++) {
     acc += e->scores[e->eligible_ids[i]];
-    e->cusum[i] = acc;
+    e->cum[i] = acc;
   }
-  const float *cusum = e->cusum;
+  const float *cum = e->cum;
   bool degraded = (n == 0) || ((float)n < e->cfg.degraded_ratio * (float)e->active_count);
   uint32_t flags = degraded ? TIRE_TICKET_DEGRADED : 0;
   uint16_t lease = (uint16_t)(degraded ? e->cfg.lease_degraded_ms : e->cfg.lease_healthy_ms);
-  tire_score_publish(pub, e->scores, e->eligible_ids, cusum, n, e->active_count, flags, lease, e->cfg.sticky_margin, now);
+  tire_score_publish(pub, e->scores, e->eligible_ids, cum, n, e->active_count, flags, lease, e->cfg.sticky_margin, now);
   bump(&e->st_publishes);
 }
 

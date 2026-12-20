@@ -168,6 +168,26 @@ static void sim_emit_reports(struct sim_cluster *c, double now, struct tire_ingr
 }
 
 // ---- engine glue on the simulated clock -------------------------------------------------------------
+// ---- optional config overrides (bench_quality --set key=value / --weights), for tuning experiments ----------
+struct sim_override {
+  char key[32];
+  double value;
+};
+static struct sim_override g_overrides[16];
+static int g_noverrides;
+static float g_weights[SIM_METRICS];
+static bool g_have_weights;
+
+static bool sim_override(const char *key, double *out) {
+  for (int i = 0; i < g_noverrides; i++) {
+    if (strcmp(g_overrides[i].key, key) == 0) {
+      *out = g_overrides[i].value;
+      return true;
+    }
+  }
+  return false;
+}
+
 struct sim_tire {
   struct tire_ingress *ing;
   struct tire_cfg_store *cs;
@@ -200,6 +220,42 @@ static void sim_tire_init(struct sim_tire *vm, double report_period) {
   cfg.max[3] = 0.5f; // >50% errors trips the breaker
   uint32_t timeout = (uint32_t)(report_period * 1000.0 * 6.0);
   cfg.node_timeout_ms = timeout < 500 ? 500 : timeout;
+  double ov;
+  if (g_have_weights) {
+    for (int m = 0; m < SIM_METRICS; m++) {
+      cfg.weight[m] = g_weights[m];
+    }
+  }
+  if (sim_override("node_timeout_ms", &ov)) {
+    cfg.node_timeout_ms = (uint32_t)ov;
+  }
+  if (sim_override("baseline_period_ms", &ov)) {
+    cfg.baseline_period_ms = (uint32_t)ov;
+  }
+  if (sim_override("lambda_outlier", &ov)) {
+    cfg.lambda_outlier = (float)ov;
+  }
+  if (sim_override("gamma_spike", &ov)) {
+    cfg.gamma_spike = (float)ov;
+  }
+  if (sim_override("base_score", &ov)) {
+    cfg.base_score = (float)ov;
+  }
+  if (sim_override("fleet_alpha", &ov)) {
+    cfg.fleet_alpha = (float)ov;
+  }
+  if (sim_override("z_clip", &ov)) {
+    cfg.z_clip = (float)ov;
+  }
+  if (sim_override("trend_tau_ms", &ov)) {
+    cfg.trend_tau_ms = (float)ov;
+  }
+  if (sim_override("std_floor_rel", &ov)) {
+    cfg.std_floor_rel = (float)ov;
+  }
+  if (sim_override("sticky_margin", &ov)) {
+    cfg.sticky_margin = (float)ov;
+  }
   tire_cfg_store_init(vm->cs, &cfg);
   vm->gen = 1;
   tire_scorer_init(vm->eng, vm->ing, vm->cs);

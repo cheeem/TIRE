@@ -179,12 +179,12 @@ static inline void resolve_wrr(const struct tire_view *v, struct tire_lb_state *
 }
 
 // first index whose prefix sum exceeds r
-static inline uint32_t cusum_search(const float *cusum, uint32_t ec, float r) {
+static inline uint32_t cum_search(const float *cum, uint32_t ec, float r) {
   uint32_t lo = 0;
   uint32_t hi = ec - 1;
   while (lo < hi) {
     uint32_t mid = (lo + hi) >> 1;
-    if (cusum[mid] > r) {
+    if (cum[mid] > r) {
       hi = mid;
     } else {
       lo = mid + 1;
@@ -195,9 +195,9 @@ static inline uint32_t cusum_search(const float *cusum, uint32_t ec, float r) {
 
 static inline void resolve_wrand(const struct tire_view *v, struct tire_lb_state *st, struct tire_ticket *out) {
   uint64_t r = splitmix64(&st->rng);
-  float total = v->s->cusum[v->ec - 1];
-  uint32_t ia = cusum_search(v->s->cusum, v->ec, to_unit((uint32_t)r) * total);
-  uint32_t ib = cusum_search(v->s->cusum, v->ec, to_unit((uint32_t)(r >> 32)) * total);
+  float total = v->s->cum[v->ec - 1];
+  uint32_t ia = cum_search(v->s->cum, v->ec, to_unit((uint32_t)r) * total);
+  uint32_t ib = cum_search(v->s->cum, v->ec, to_unit((uint32_t)(r >> 32)) * total);
   if (ib == ia) {
     ib = (ia + 1 >= v->ec) ? 0 : ia + 1;
   }

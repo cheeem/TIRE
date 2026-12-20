@@ -1,0 +1,33 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Steady scenario: mean over 5 seeds $\pm$ 95\% CI. Moves = requests sent to a different node than the session's previous request.}
+\begin{tabular}{lrrrr}
+\toprule
+Policy & Mean (ms) & p99 (ms) & Failed (\%) & Moves (\%) \\
+\midrule
+Oracle (perfect global queue info) & 2.2 $\pm$0.1 & 14 $\pm$1 & 0.00 & 99 \\
+\midrule
+Static weighted round robin & 8.8 $\pm$1.0 & 58 $\pm$9 & 0.00 & 100 \\
+\midrule
+Linkerd-style peak-EWMA (per proxy) & 10.3 $\pm$1.2 & 61 $\pm$10 & 0.00 & 99 \\
+Envoy-style least-request (per proxy) & 28.4 $\pm$5.3 & 165 $\pm$20 & 0.00 & 99 \\
+\midrule
+TIRE: power of two choices & 28.6 $\pm$3.9 & 184 $\pm$14 & 0.00 & 99 \\
+TIRE: sticky power of two choices & 39.6 $\pm$2.9 & 249 $\pm$21 & 0.00 & 31 \\
+TIRE: weighted random & 66.5 $\pm$13.3 & 536 $\pm$46 & 0.00 & 99 \\
+TIRE: weighted round robin & 67.4 $\pm$14.0 & 530 $\pm$51 & 0.00 & 100 \\
+TIRE: weighted rendezvous & 130.1 $\pm$31.1 & 1270 $\pm$284 & 0.05 & 13 \\
+\midrule
+Static-weight rendezvous hash & 130.7 $\pm$16.5 & 1230 $\pm$181 & 0.29 & 1 \\
+\midrule
+TIRE: random on eligible & 170.5 $\pm$21.0 & 1328 $\pm$77 & 0.00 & 99 \\
+TIRE: round robin on eligible & 173.5 $\pm$25.7 & 1334 $\pm$58 & 0.00 & 99 \\
+TIRE: always best score & 237.0 $\pm$22.3 & 2234 $\pm$136 & 62.05 & 32 \\
+\midrule
+Round robin & 302.4 $\pm$49.4 & 1814 $\pm$54 & 0.00 & 100 \\
+Random & 308.7 $\pm$45.7 & 1848 $\pm$66 & 0.00 & 99 \\
+\bottomrule
+\end{tabular}
+\label{tab:steady}
+\end{table}

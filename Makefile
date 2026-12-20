@@ -132,6 +132,8 @@ report:                                       ## run everything quick-but-multi-
 	python3 tools/report.py $(RESULTS)
 report-only:                                  ## rebuild graphs + report.md from existing CSVs in $(RESULTS)/
 	python3 tools/report.py $(RESULTS)
+paper:                                        ## paper-ready figures (PNG+PDF), LaTeX tables, findings.md, captions.md -> $(RESULTS)/paper/
+	python3 tools/paper_report.py $(RESULTS)
 
 # ---- style -------------------------------------------------------------------------------------------------------
 SRCS = $(shell find src include cmd tests tools examples -name '*.c' -o -name '*.h')
@@ -143,4 +145,4 @@ lint:                                         ## fail on multiple statements/dec
 clean:; rm -rf $(B)
 help:
 	@grep -E '^[a-zA-Z_-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*##/\t/' | sort
-.PHONY: examples all lib install test test-neon $(foreach c,$(CORR),test-$(c)) bench bench-ingest bench-latency bench-lb bench-quality tools report report-only format lint clean help
+.PHONY: paper examples all lib install test test-neon $(foreach c,$(CORR),test-$(c)) bench bench-ingest bench-latency bench-lb bench-quality tools report report-only format lint clean help

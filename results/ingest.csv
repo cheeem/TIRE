@@ -1,0 +1,4 @@
+variant,writers,hot_nodes,writes_mps,drop_pct,tiles_read_mps,torn_reads
+original,3,64,9.3942,0.0000,1.3013,28443
+aosoa-cas,3,64,15.4018,4.5054,0.4181,0
+new-aos-cas,3,64,33.3142,3.2392,0.9141,0
